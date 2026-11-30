@@ -31,7 +31,7 @@ use lance_table::format::IndexMetadata;
 use crate::Dataset;
 use crate::dataset::rowids::get_row_id_index;
 use crate::io::exec::PreFilterSource;
-use crate::io::exec::utils::{PreFilterMasks, build_prefilter_in_domain};
+use crate::io::exec::utils::{PreFilterMasks, build_prefilter};
 
 use super::MatchQueryExec;
 use super::query_tokens::tokenizer_for_match_query;
@@ -109,7 +109,7 @@ pub async fn execute_indexed_fts_search_after(
     };
 
     let memory_pool = Some(Arc::clone(context.memory_pool()));
-    let mut pre_filter = build_prefilter_in_domain(
+    let mut pre_filter = build_prefilter(
         context,
         0,
         prefilter_source,
@@ -121,8 +121,7 @@ pub async fn execute_indexed_fts_search_after(
         },
         &metrics_set,
         address_domain,
-    )
-    .await?;
+    )?;
 
     let deleted_fragments =
         indices
