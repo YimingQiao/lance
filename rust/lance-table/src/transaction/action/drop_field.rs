@@ -123,7 +123,7 @@ impl DropField {
     /// written for it concurrently is unread rather than wrong; a child added
     /// under it changes the definition and collides.
     pub(super) fn footprint(&self, footprint: &mut Footprint) {
-        footprint.write_field_definition(self.field);
+        footprint.remove_field(self.field);
     }
 }
 
