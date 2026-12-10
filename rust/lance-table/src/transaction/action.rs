@@ -171,6 +171,7 @@ use lance_core::deepsize::DeepSizeOf;
 use lance_core::{
     ROW_CREATED_AT_VERSION_FIELD_ID, ROW_ID_FIELD_ID, ROW_LAST_UPDATED_AT_VERSION_FIELD_ID,
 };
+use std::collections::HashSet;
 
 /// A reference to a counter-allocated fragment id or base id that may not have
 /// been assigned yet. Field ids use [`FieldRef`].
@@ -405,10 +406,19 @@ impl CompositeOperation {
     /// the field stays in the file, unread. Fields dropped from committed
     /// fragments are no concern of this: writing one conflicts.
     pub fn forget_dropped_fields(&mut self, read: &Schema, latest: &Schema) {
+        let kept: HashSet<i32> = latest.fields_pre_order().map(|field| field.id).collect();
+        let dropped_ids: HashSet<i32> = read
+            .fields_pre_order()
+            .map(|field| field.id)
+            .filter(|id| !kept.contains(id))
+            .collect();
+        if dropped_ids.is_empty() {
+            return;
+        }
         let dropped = |field: &FieldRef| {
-            field.committed().is_some_and(|id| {
-                read.field_by_id(id).is_some() && latest.field_by_id(id).is_none()
-            })
+            field
+                .committed()
+                .is_some_and(|id| dropped_ids.contains(&id))
         };
         for step in &mut self.steps {
             step.actions.retain_mut(|action| match action {
